@@ -1,0 +1,16 @@
+--- a/src/logger.c
++++ b/src/logger.c
+@@ -6,7 +6,7 @@
+ void log_temperatures(void) {
+     for (unsigned i = 0; i < sizeof(samples)/sizeof(samples[0]); ++i) {
+         int value = samples[i];
+-        printf("%d tenths\n", value);
++        printf("%.1f C\n", (double)value / 10.0);
+     }
+     fflush(stdout);
+ }
+--- a/float-link.txt
++++ b/float-link.txt
+@@ -1 +1 @@
+-off
++on

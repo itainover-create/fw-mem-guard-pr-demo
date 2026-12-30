@@ -1,0 +1,45 @@
+name: Firmware memory budget
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  # The branch rule on main requires a check with exactly this name.
+  firmware-budget:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLI_URL: https://github.com/itainover-create/fw-mem-guard/releases/download/v0.6.0/fw-mem-guard-0.6.0-linux-x64.tar.gz
+      CLI_SHA256: 446158f79173cfaa78f77691c5cee55bcf4bc145a5ff8908816ac4b8a382ca13
+    steps:
+      # Tools, toolchain and budgets come from the base commit, so a source change cannot raise its own limit.
+      - name: Check out the base commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Check out the proposed change
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: head
+          persist-credentials: false
+      - name: Download and verify FW Mem Guard CLI 0.6.0
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location "$CLI_URL" -o cli.tar.gz
+          echo "$CLI_SHA256  cli.tar.gz" | sha256sum --check --strict
+          mkdir cli
+          tar -xzf cli.tar.gz --strip-components=1 -C cli
+      - name: Build both commits with the same pinned toolchain
+        run: base/tools/prepare.sh base head comparison cli
+      - name: Check the Flash and RAM budgets
+        uses: itainover-create/fw-mem-guard-action@5cf5847ff3301d18d3d860bbf7074ac6a80483f5 # v0.6.1
+        with:
+          project: comparison/project.fwmg.json
+          version: '0.6.0' # Linux CLI version
+          cli-archive: cli.tar.gz
+          fail-on-budget-exceeded: 'true'
+          report: comparison/result.json
