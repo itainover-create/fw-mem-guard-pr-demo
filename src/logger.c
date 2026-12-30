@@ -6,7 +6,9 @@ static volatile int16_t samples[] = {235, -5, 0, -123, 32767, -32768};
 void log_temperatures(void) {
     for (unsigned i = 0; i < sizeof(samples)/sizeof(samples[0]); ++i) {
         int value = samples[i];
-        printf("%d tenths\n", value);
+        /* Widen to int before negation, including at the int16 minimum. */
+        unsigned magnitude = value < 0 ? (unsigned)(-value) : (unsigned)value;
+        printf("%s%u.%u C\n", value < 0 ? "-" : "", magnitude / 10u, magnitude % 10u);
     }
     fflush(stdout);
 }
